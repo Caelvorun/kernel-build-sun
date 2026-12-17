@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   relay:
-    if: github.repository == 'Zhanfg/OnePlus13-kernel' && (github.event_name == 'workflow_run' || github.ref == 'refs/heads/main')
+    if: github.repository_id == '1306346141' && (github.event_name == 'workflow_run' || github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
@@ -25,7 +25,9 @@ jobs:
           python3 - <<'PY'
           import json, os, re, subprocess
           
-          REPO = "Zhanfg/OnePlus13-kernel"
+          REPO = os.environ["GITHUB_REPOSITORY"]
+          REPO_ID = 1306346141
+          PR_NODE = "PR_kwDOTd1Cnc8AAAABVJ1uvw"
           WORKFLOWS = {443026314: ".github/workflows/oem-container.yml", 443019611: ".github/workflows/control-preflight.yml", 443016598: ".github/workflows/oem-delta-audit.yml"}
           BOT = 41898282
           PR = 40
@@ -37,8 +39,8 @@ jobs:
               return (
                   run.get("id") == run_id and run.get("workflow_id") in WORKFLOWS
                   and run.get("path", "").split("@", 1)[0] == WORKFLOWS[run["workflow_id"]]
-                  and (run.get("head_repository") or {}).get("full_name", "").lower() == REPO.lower()
-                  and (run.get("repository") or {}).get("full_name", "").lower() == REPO.lower()
+                  and (run.get("head_repository") or {}).get("id") == REPO_ID
+                  and (run.get("repository") or {}).get("id") == REPO_ID
                   and run.get("status") == "completed" and run.get("conclusion") in CONCLUSIONS
                   and type(run.get("run_attempt")) is int and run["run_attempt"] > 0
               )
@@ -57,7 +59,7 @@ jobs:
                   print("Source run is outside the completion relay scope.")
                   return
               pr = gh(f"repos/{REPO}/pulls/{PR}")
-              if pr.get("state") != "open" or pr.get("number") != PR:
+              if pr.get("state") != "open" or pr.get("number") != PR or pr.get("node_id") != PR_NODE:
                   print("Pilot PR is not open.")
                   return
               marker = f"<!-- charon-ci-completed:{run_id}:{run['run_attempt']} -->"
